@@ -158,4 +158,15 @@ describe('Linter', () => {
       assert.deepEqual(linter.lintFiles([]), []);
     });
   });
+
+  describe('messages', () => {
+    it('should use plain punctuation in every finding message', () => {
+      const flawed = resolve(__dirname, '..', 'examples', 'flawed-intake-workflow.json');
+      const files = [flawed, 'large-workflow.json', 'infinite-loop.json', 'duplicate-names.json']
+        .map(f => (f === flawed ? f : fixtures('invalid', f)));
+      const messages = linter.lintFiles(files).flatMap(r => r.results.map(i => i.message));
+      assert.ok(messages.length >= 12);
+      for (const message of messages) assert.ok(!message.includes('\u2014'), message);
+    });
+  });
 });

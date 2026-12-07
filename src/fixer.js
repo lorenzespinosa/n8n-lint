@@ -102,7 +102,7 @@ export function fixFile(filePath, { dryRun = false } = {}) {
     };
   }
 
-  // HIGH-3 fix: Atomic write via temp file + rename (prevents data loss on interrupted write)
+  // Atomic write via temp file + rename (prevents data loss on interrupted write)
   try {
     const tmpPath = join(tmpdir(), `n8n-lint-${basename(filePath)}-${Date.now()}.tmp`);
     writeFileSync(tmpPath, fixedContent, 'utf-8');

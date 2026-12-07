@@ -51,7 +51,7 @@ export function discoverFiles(pathArg, _depth = 0) {
 
 /**
  * Parse a JSON file and return the parsed object.
- * Returns { data, error } — error is a SCHEMA-01 result if parse fails.
+ * Returns { data, error }; error is a SCHEMA-01 result if parse fails.
  */
 export function parseJSON(filePath) {
   try {

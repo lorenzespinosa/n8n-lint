@@ -9,7 +9,7 @@ const credentialLeaks = {
   description: 'Detects API keys, tokens, Bearer headers, and passwords in node parameters',
   check(workflow) {
     const issues = [];
-    // HIGH-1 fix: All regex quantifiers are bounded to prevent ReDoS
+    // All regex quantifiers are bounded to prevent ReDoS
     const patterns = [
       { regex: /Bearer\s+[A-Za-z0-9\-._~+/]{8,512}={0,4}/g, label: 'Bearer token' },
       { regex: /["'](?:sk|pk|api|key|token|secret|password|auth)[_-]?[A-Za-z0-9]{16,64}["']/gi, label: 'API key/token' },
@@ -51,7 +51,7 @@ const instanceId = {
       // MEDIUM-3 fix: Truncate instanceId to prevent leaking the full value
       const id = String(workflow.meta.instanceId);
       return [{
-        message: `meta.instanceId found: "${id.substring(0, 8)}..." — strip before sharing`,
+        message: `meta.instanceId found: "${id.substring(0, 8)}..."; strip before sharing`,
         fix: 'Remove meta.instanceId from the workflow JSON',
       }];
     }
@@ -68,7 +68,7 @@ const rootId = {
     if ('id' in workflow && typeof workflow.id === 'string' && workflow.id.length > 0) {
       const id = String(workflow.id);
       return [{
-        message: `Root-level id found: "${id.substring(0, 8)}..." — strip for portable templates`,
+        message: `Root-level id found: "${id.substring(0, 8)}..."; strip for portable templates`,
         fix: 'Remove the root-level "id" field',
       }];
     }
@@ -85,7 +85,7 @@ const urlTokens = {
     const issues = [];
 
     // MEDIUM-1 fix: Per-node scanning for attribution
-    // HIGH-1 fix: Bounded URL pattern (cap host+path at 256 chars) to prevent ReDoS
+    // Bounded URL pattern (cap host+path at 256 chars) to prevent ReDoS
     for (const node of workflow.nodes || []) {
       const nodeStr = JSON.stringify(node.parameters || {});
       // Two-step approach: find URLs first, then check for auth params
@@ -123,7 +123,7 @@ const credentialNames = {
         for (const [type, cred] of Object.entries(node.credentials)) {
           if (cred.id) {
             issues.push({
-              message: `Node "${node.name}" has credential ID for "${type}" — consider stripping for shared templates`,
+              message: `Node "${node.name}" has credential ID for "${type}"; consider stripping for shared templates`,
               node: node.name,
             });
           }

@@ -465,6 +465,15 @@ describe('BP-05: missing error handling', () => {
     assert.deepEqual(rule.check(httpWorkflow({}, { errorWorkflow: 'wf-123' })), []);
   });
 
+  it('should accept an onError setting that continues', () => {
+    assert.deepEqual(rule.check(httpWorkflow({ onError: 'continueRegularOutput' })), []);
+    assert.deepEqual(rule.check(httpWorkflow({ onError: 'continueErrorOutput' })), []);
+  });
+
+  it('should still flag onError: stopWorkflow, the default', () => {
+    assert.equal(rule.check(httpWorkflow({ onError: 'stopWorkflow' })).length, 1);
+  });
+
   it('should flag the legacy n8n-nodes-base.http type too', () => {
     const workflow = baseWorkflow();
     workflow.nodes = [makeNode('OldHttp', 'n8n-nodes-base.http')];

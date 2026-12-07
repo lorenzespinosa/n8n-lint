@@ -3,19 +3,57 @@
 [![CI](https://github.com/lorenzespinosa/n8n-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/lorenzespinosa/n8n-lint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/)
-[![Tests](https://img.shields.io/badge/tests-281%20passing-brightgreen)](https://github.com/lorenzespinosa/n8n-lint/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-284%20passing-brightgreen)](https://github.com/lorenzespinosa/n8n-lint/actions/workflows/ci.yml)
 
-**Static analysis for n8n workflow JSON files.** Catch credential leaks, deprecated nodes, schema errors, and best-practice violations before they hit production. 16 rules, shareable configs with profiles, three output formats, a GitHub Action, CI-ready.
+**Catch leaked credentials, deprecated nodes, and broken structure in exported n8n workflow JSON before it ships.**
+
+**Why it exists:** an n8n export is easy to share and easy to get wrong. A token pasted into a node, a server id left in `meta`, or a workflow exported as active can travel into a repo or a template unnoticed. n8n-lint checks the file itself, in seconds, locally or in CI.
+
+16 rules across schema, security, and best practice, shareable configs with profiles, three output formats (text, JSON, HTML), and a GitHub Action.
 
 ---
 
-## Quick Start
+## Quick start
+
+Needs Node.js 18 or newer and git.
 
 ```bash
-npx github:lorenzespinosa/n8n-lint .
+git clone https://github.com/lorenzespinosa/n8n-lint.git
+cd n8n-lint
+npm ci
+node src/cli.js examples/flawed-intake-workflow.json
 ```
 
-That's it. Scans all `.json` workflow files in the current directory and prints results.
+To lint your own exports without cloning:
+
+```bash
+npx github:lorenzespinosa/n8n-lint ./workflows/
+```
+
+### Sample output
+
+Real output of the Quick start command (the absolute file path is shortened here). Exit code `1` because errors were found:
+
+```
+examples/flawed-intake-workflow.json
+  ✗ [SEC-01] Possible Bearer token in node "Create CRM Contact": "Bearer s...[REDACTED]" (Create CRM Contact)
+  ✗ [SEC-02] meta.instanceId found: "a1b2c3d4..."; strip before sharing
+    Fix: Remove meta.instanceId from the workflow JSON
+  ⚠ [SEC-03] Root-level id found: "wf_prod_..."; strip for portable templates
+    Fix: Remove the root-level "id" field
+  ✗ [SEC-04] URL with auth parameter in node "Create CRM Contact": "https://api.example-crm.com/v1/contacts?access_token=[REDACTED]" (Create CRM Contact)
+  ⚠ [SEC-05] Node "Create CRM Contact" has credential ID for "httpHeaderAuth"; consider stripping for shared templates (Create CRM Contact)
+  ✗ [BP-01] Workflow has active: true; templates should have active: false
+    Fix: Set "active" to false
+  ⚠ [BP-02] Node "Transform" uses deprecated "n8n-nodes-base.function"; use "n8n-nodes-base.code" instead (Transform)
+  ⚠ [BP-03] Node "Unused Slack Notify" has no connections; may be orphaned (Unused Slack Notify)
+  ⚠ [BP-05] Node "Create CRM Contact" is an HTTP Request without error handling; add continueOnFail, retryOnFail, or set an error workflow (Create CRM Contact)
+
+
+1 file checked · 4 errors · 5 warnings
+```
+
+Secret values are redacted in every format.
 
 ## Installation
 
@@ -29,6 +67,8 @@ npm install --save-dev github:lorenzespinosa/n8n-lint
 # No install (npx)
 npx github:lorenzespinosa/n8n-lint ./workflows/
 ```
+
+Install from GitHub as shown. The package is not published to the npm registry.
 
 ## Usage
 
@@ -63,31 +103,15 @@ n8n-lint --print-config
 n8n-lint --config path/to/.n8nlintrc.json ./workflows/
 ```
 
-### Sample Output
+### Try it on the examples
 
-```
-workflows/intake-form.json
-  ✗ [SEC-01] Possible Bearer token in node "HTTP Request": "Bearer s...[REDACTED]" (HTTP Request)
-  ✗ [SEC-02] meta.instanceId found: "abc123de..." — strip before sharing
-    Fix: Remove meta.instanceId from the workflow JSON
-  ⚠ [BP-02] Node "My Function" uses deprecated "n8n-nodes-base.function" — use "n8n-nodes-base.code" instead (My Function)
-  ⚠ [BP-05] Node "API Call" is an HTTP Request without error handling — add continueOnFail, retryOnFail, or set an error workflow (API Call)
-
-workflows/valid-workflow.json
-  ✓
-
-2 files checked · 2 errors · 2 warnings
-```
-
-### Try It on the Examples
-
-The [`examples/`](examples/) directory has a clean workflow and an intentionally-flawed one:
+The [`examples/`](examples/) directory has a clean workflow and an intentionally flawed one:
 
 ```bash
 # Passes - exits 0
 n8n-lint examples/clean-intake-workflow.json
 
-# Fails - 4 errors, 5 warnings across SEC, BP, and schema rules
+# Fails - 4 errors, 5 warnings across SEC and BP rules
 n8n-lint examples/flawed-intake-workflow.json
 
 # Same findings as a redirectable HTML report
@@ -165,7 +189,7 @@ The report shows a summary band (files checked, errors, warnings, skipped), one 
 | **BP-02** | warning | Best Practice | Deprecated `Function` node - use `Code` node | - |
 | **BP-03** | warning | Best Practice | Orphaned node with no connections | - |
 | **BP-04** | error | Best Practice | Duplicate node names in same workflow | - |
-| **BP-05** | warning | Best Practice | HTTP Request without error handling (`continueOnFail` or error workflow) | - |
+| **BP-05** | warning | Best Practice | HTTP Request without error handling (`onError` continue setting, `continueOnFail`, `retryOnFail`, or error workflow) | - |
 | **BP-06** | warning | Best Practice | Large workflow (>50 nodes) - decompose into sub-workflows | - |
 | **BP-07** | warning | Best Practice | Potential infinite loop - cycle detected without IF/Switch termination | - |
 
@@ -289,7 +313,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: lorenzespinosa/n8n-lint@main
         with:
           workflows: 'workflows/**/*.json'
@@ -316,10 +340,10 @@ jobs:
   n8n-lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
       - run: npx github:lorenzespinosa/n8n-lint ./workflows/
 ```
 
@@ -383,9 +407,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add new rules, run tests, and 
 5. Create test fixtures in `test/fixtures/valid/` and `test/fixtures/invalid/`
 6. Add test case in `test/rules/linter.test.js`
 
-## Scope and limits
+## Limitations
 
-This is static analysis of workflow JSON, not a test of how an imported workflow behaves. Findings require review. A clean result does not establish that a workflow is secure, compliant, or ready for production.
+- This is static analysis of workflow JSON, not a test of how an imported workflow behaves. Findings require review. A clean result does not establish that a workflow is secure, compliant, or ready for production.
+- Secret detection is pattern based. It finds common token shapes and auth parameters, not every possible secret, and it can flag a harmless value that looks like one.
+- The node-type rules (BP-02, BP-05, BP-07) only know built-in n8n node types. A community HTTP or branching node is not recognized by them.
+- BP-07 reports a possible loop when a cycle has no IF, Switch, or Filter node. It cannot tell whether the loop really ends.
+
+## Related tools
+
+Part of a small set of n8n tools by the same author:
+
+- [n8n-lint](https://github.com/lorenzespinosa/n8n-lint): static checks for one workflow export, built for CI (this repo).
+- [n8n-audit](https://github.com/lorenzespinosa/n8n-audit): scored health report for a folder of workflows.
+- [n8n-diff](https://github.com/lorenzespinosa/n8n-diff): what really changed between two workflow exports.
+- [n8n-antipatterns](https://github.com/lorenzespinosa/n8n-antipatterns): a cited catalog of common workflow mistakes, mapped to n8n-lint rules.
 
 ## License
 
@@ -393,9 +429,8 @@ This is static analysis of workflow JSON, not a test of how an imported workflow
 
 ---
 
-<!-- hire-cta -->
-## Built by Lorenz Espinosa
+## Support and contact
 
-I help teams connect the tools they already use and make automations easier to test, troubleshoot and maintain. This repository is a public technical example, not a statement of any client's systems or results.
+Built and maintained by Lorenz Leslie Espinosa, IT systems and automation consultant. I help teams connect the tools they already use and make automations easier to test, troubleshoot, and maintain. This repository is a public technical example, not a statement of any client's systems or results.
 
-**Have a workflow that needs attention?** [Email me](mailto:renzespinosa13@gmail.com?subject=Workflow%20integration%20inquiry) with the goal and tools involved. Please leave out client names, records and confidential details in the first message. You can also find me on [LinkedIn](https://www.linkedin.com/in/lorenz-leslie-espinosa/).
+For help setting this up, a review of your workflows, or ongoing support, visit [lorenzespinosa.com](https://lorenzespinosa.com). Please leave client names, records, and confidential details out of a first message.

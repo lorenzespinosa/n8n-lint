@@ -9,7 +9,7 @@ const MAX_DFS_DEPTH = 500;
 const missingErrorHandling = {
   id: 'BP-05',
   severity: 'warning',
-  description: 'HTTP Request nodes should have continueOnFail or an error workflow',
+  description: 'HTTP Request nodes should have an onError setting, continueOnFail, retryOnFail, or an error workflow',
   check(workflow) {
     const issues = [];
     const httpTypes = [
@@ -22,11 +22,13 @@ const missingErrorHandling = {
 
       const hasRetryOnFail = node.retryOnFail === true;
       const hasContinueOnFail = node.continueOnFail === true;
+      // current n8n exports store "On Error" here; continueOnFail is the legacy flag
+      const hasOnError = node.onError === 'continueRegularOutput' || node.onError === 'continueErrorOutput';
       const hasErrorWorkflow = workflow.settings?.errorWorkflow;
 
-      if (!hasRetryOnFail && !hasContinueOnFail && !hasErrorWorkflow) {
+      if (!hasRetryOnFail && !hasContinueOnFail && !hasOnError && !hasErrorWorkflow) {
         issues.push({
-          message: `Node "${node.name}" is an HTTP Request without error handling — add continueOnFail, retryOnFail, or set an error workflow`,
+          message: `Node "${node.name}" is an HTTP Request without error handling; add continueOnFail, retryOnFail, or set an error workflow`,
           node: node.name,
         });
       }
@@ -45,7 +47,7 @@ const largeWorkflow = {
     const nodeCount = (workflow.nodes || []).length;
     if (nodeCount > LARGE_WORKFLOW_THRESHOLD) {
       return [{
-        message: `Workflow has ${nodeCount} nodes (threshold: ${LARGE_WORKFLOW_THRESHOLD}) — consider breaking into sub-workflows using Execute Workflow nodes`,
+        message: `Workflow has ${nodeCount} nodes (threshold: ${LARGE_WORKFLOW_THRESHOLD}); consider breaking into sub-workflows using Execute Workflow nodes`,
       }];
     }
     return [];
@@ -76,7 +78,7 @@ const infiniteLoopRisk = {
       adj.set(source, targets);
     }
 
-    // HIGH-4 fix: Corrected DFS — visited marked post-order, cycle dedup, depth guard
+    // DFS: visited marked post-order, cycle dedup, depth guard
     const visited = new Set();
     const inStack = new Set();
     const reportedCycles = new Set();
@@ -105,7 +107,7 @@ const infiniteLoopRisk = {
 
         if (!hasTermination) {
           issues.push({
-            message: `Potential infinite loop: ${cycle.join(' → ')} → ${node} — no IF/Switch/Filter node found as termination condition`,
+            message: `Potential infinite loop: ${cycle.join(' → ')} → ${node}; no IF/Switch/Filter node found as termination condition`,
             node: cycle[0],
           });
         }

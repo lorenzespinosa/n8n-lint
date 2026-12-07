@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- BP-05 no longer warns on HTTP Request nodes whose `onError` setting is `continueRegularOutput` or `continueErrorOutput`. Current n8n exports store the "On Error" choice there instead of the legacy `continueOnFail` flag, so those nodes were reported as unhandled. `onError: stopWorkflow` (the default) is still reported.
+
+### Changed
+- Finding messages use a semicolon where they used an em dash, for example `meta.instanceId found: "a1b2c3d4..."; strip before sharing`. Rule ids, severities, exit codes, and JSON fields are unchanged. A test now checks that messages stay plain.
+- README: a verified quick start with real sample output, why the tool exists, limitations, related tools, and support and contact. The package is installed from GitHub; it is not on the npm registry.
+- CI runs on Node 18, 20, 22, and 24 with current action versions, and weekly update checks now cover the actions too.
+
 ## [3.0.0] - 2026-11-08
 
 ### Added

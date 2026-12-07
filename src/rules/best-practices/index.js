@@ -11,7 +11,7 @@ const activeFlag = {
   check(workflow) {
     if (workflow.active === true) {
       return [{
-        message: 'Workflow has active: true — templates should have active: false',
+        message: 'Workflow has active: true; templates should have active: false',
         fix: 'Set "active" to false',
       }];
     }
@@ -34,7 +34,7 @@ const deprecatedNodes = {
     for (const node of workflow.nodes || []) {
       if (deprecated[node.type]) {
         issues.push({
-          message: `Node "${node.name}" uses deprecated "${node.type}" — use "${deprecated[node.type]}" instead`,
+          message: `Node "${node.name}" uses deprecated "${node.type}"; use "${deprecated[node.type]}" instead`,
           node: node.name,
         });
       }
@@ -81,7 +81,7 @@ const orphanedNodes = {
       if (node.type?.endsWith('Trigger')) continue;
       if (!connectedNodes.has(node.name)) {
         issues.push({
-          message: `Node "${node.name}" has no connections — may be orphaned`,
+          message: `Node "${node.name}" has no connections; may be orphaned`,
           node: node.name,
         });
       }
@@ -103,7 +103,7 @@ const duplicateNames = {
     for (const node of workflow.nodes || []) {
       if (seen.has(node.name)) {
         issues.push({
-          message: `Duplicate node name: "${node.name}" — each node must have a unique name`,
+          message: `Duplicate node name: "${node.name}"; each node must have a unique name`,
           node: node.name,
         });
       } else {
