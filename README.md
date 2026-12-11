@@ -1,17 +1,14 @@
 # n8n-lint
 
 [![CI](https://github.com/lorenzespinosa/n8n-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/lorenzespinosa/n8n-lint/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/)
-[![Tests](https://img.shields.io/badge/tests-284%20passing-brightgreen)](https://github.com/lorenzespinosa/n8n-lint/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/MIT)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/en)
 
-**Catch leaked credentials, deprecated nodes, and broken structure in exported n8n workflow JSON before it ships.**
+Before sharing or importing an n8n workflow, check what the export contains. A file that looks fine on the canvas can still include private connection details or settings from the original system.
 
-**Why it exists:** an n8n export is easy to share and easy to get wrong. A token pasted into a node, a server id left in `meta`, or a workflow exported as active can travel into a repo or a template unnoticed. n8n-lint checks the file itself, in seconds, locally or in CI.
+Compare the [flawed intake example](examples/flawed-intake-workflow.json) with the [clean example](examples/clean-intake-workflow.json), or [read the sample findings](#sample-output). The tool checks the exported file locally or in GitHub Actions. It does not run the workflow.
 
-16 rules across schema, security, and best practice, shareable configs with profiles, three output formats (text, JSON, HTML), and a GitHub Action.
-
----
+See the [rule reference](#rule-reference) for the checks and the [limitations](#limitations) for what still needs review.
 
 ## Quick start
 
@@ -431,6 +428,6 @@ Part of a small set of n8n tools by the same author:
 
 ## Support and contact
 
-Built and maintained by Lorenz Leslie Espinosa, IT systems and automation consultant. I help teams connect the tools they already use and make automations easier to test, troubleshoot, and maintain. This repository is a public technical example, not a statement of any client's systems or results.
+Built and maintained by Lorenz Leslie Espinosa, AI Automation Engineer. I help teams connect the tools they already use and make automations easier to test, troubleshoot, and maintain. This repository is a public technical example, not a statement of any client's systems or results.
 
 For help setting this up, a review of your workflows, or ongoing support, visit [lorenzespinosa.com](https://lorenzespinosa.com). Please leave client names, records, and confidential details out of a first message.
