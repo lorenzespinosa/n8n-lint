@@ -28,5 +28,7 @@ runs:
           echo "n8n-lint: no files matched '$WORKFLOWS'"
           exit 2
         fi
-        # run the exact revision the action was invoked at, not the default branch
-        npx --yes "github:lorenzespinosa/n8n-lint#${{ github.action_ref }}" --format "$FORMAT" "${files[@]}"
+        # run the copy the runner checked out at the revision the caller pinned,
+        # with the locked dependencies; never fetch the linter again by ref name
+        npm ci --omit=dev --ignore-scripts --prefix "$GITHUB_ACTION_PATH" --no-audit --no-fund --loglevel=error
+        node "$GITHUB_ACTION_PATH/src/cli.js" --format "$FORMAT" "${files[@]}"
