@@ -135,6 +135,7 @@ describe('cli: help and usage', () => {
       assert.match(stdout, /SCHEMA-01/);
       assert.match(stdout, /BP-07/);
       assert.match(stdout, /--format json/);
+      assert.match(stdout, /--max-warnings <N>/);
     }
   });
 });
@@ -197,6 +198,63 @@ describe('cli: linting and exit codes', () => {
     const { exitCode, stderr } = await runCli([emptyDir]);
     assert.equal(exitCode, 2);
     assert.match(stderr, /No JSON files found/);
+  });
+});
+
+describe('cli: --max-warnings', () => {
+  it('should exit 1 when a warning exceeds a zero budget', async () => {
+    const { exitCode, stdout, stderr } = await runCli(['--max-warnings', '0', rootIdFixture]);
+    assert.match(stderr, /Warning limit exceeded: 1 found, 0 allowed/);
+    assert.equal(exitCode, 1);
+    assert.match(stdout, /1 file checked · 1 warning/);
+  });
+
+  it('should enforce equals-form limits on either side of a path', async () => {
+    assert.equal((await runCli([rootIdFixture, '--max-warnings=0'])).exitCode, 1);
+    const atLimit = await runCli(['--max-warnings=1', rootIdFixture]);
+    assert.equal(atLimit.exitCode, 0);
+    assert.match(atLimit.stdout, /1 file checked · 1 warning/);
+  });
+
+  it('should reject invalid equals-form limits before linting', async () => {
+    for (const value of ['', '-1', 'abc', '1=2', '9007199254740992']) {
+      const { exitCode, stderr } = await runCli([rootIdFixture, `--max-warnings=${value}`]);
+      assert.equal(exitCode, 2);
+      assert.match(stderr, /--max-warnings expects/);
+    }
+  });
+
+  it('should allow the exact budget and count warnings across files after rule overrides', async () => {
+    const args = ['--rule', 'BP-01=warn', activeFixture, rootIdFixture, '--max-warnings'];
+    const atLimit = await runCli([...args, '2']);
+    assert.equal(atLimit.exitCode, 0);
+    assert.match(atLimit.stdout, /2 files checked · 2 warnings/);
+    assert.equal((await runCli([...args, '1'])).exitCode, 1);
+  });
+
+  it('should pass clean files at zero and never excuse errors', async () => {
+    assert.equal((await runCli(['--max-warnings', '0', validFixture])).exitCode, 0);
+    assert.equal((await runCli(['--max-warnings', '10', activeFixture])).exitCode, 1);
+  });
+
+  for (const options of [['--quiet'], ['--format', 'json'], ['--format', 'html']]) {
+    it(`should enforce the budget without changing ${options.join(' ')} output`, async () => {
+      const args = [...options, rootIdFixture];
+      const baseline = await runCli(args);
+      const limited = await runCli([...args, '--max-warnings', '0']);
+      assert.equal(baseline.exitCode, 0);
+      assert.equal(limited.exitCode, 1);
+      assert.equal(limited.stdout, baseline.stdout);
+    });
+  }
+
+  it('should reject missing or invalid budgets before linting', async () => {
+    for (const value of [[], ['--quiet'], [''], ['-1'], ['1.5'], ['1e2'], ['0x10'], ['2x'], ['9007199254740992']]) {
+      const { exitCode, stdout, stderr } = await runCli([validFixture, '--max-warnings', ...value]);
+      assert.equal(exitCode, 2, JSON.stringify(value));
+      assert.equal(stdout, '');
+      assert.match(stderr, /Usage error: --max-warnings expects a non-negative integer/);
+    }
   });
 });
 

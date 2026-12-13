@@ -57,8 +57,20 @@ if (args.includes('--config')) {
   }
 }
 
+let maxWarnings = Infinity;
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg !== '--max-warnings' && !arg.startsWith('--max-warnings=')) continue;
+  const value = arg === '--max-warnings' ? args[i + 1] : arg.slice('--max-warnings='.length);
+  maxWarnings = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(maxWarnings)) {
+    console.error(`Usage error: --max-warnings expects a non-negative integer up to ${Number.MAX_SAFE_INTEGER}`);
+    process.exit(2);
+  }
+}
+
 // Remove flags from args to get paths
-const flagsWithValues = new Set(['--format', '--config', '--rule']);
+const flagsWithValues = new Set(['--format', '--config', '--rule', '--max-warnings']);
 const paths = args.filter((a, i) => {
   if (a.startsWith('--') || a.startsWith('-')) return false;
   // Skip values that follow flags expecting a value
@@ -84,7 +96,8 @@ Examples:
   n8n-lint --rule BP-05=error workflows/
 
 Options:
-  --quiet, -q          Show only errors
+  --quiet, -q          Hide clean files and fix hints in text output
+  --max-warnings <N>   Fail above N warnings (also --max-warnings=N, default: unlimited)
   --format <type>      Output format: text (default), json, or html
   --fix                Auto-fix safe issues (strip instanceId, set active:false)
   --fix-dry-run        Print a unified diff of what --fix would change; writes nothing
@@ -125,8 +138,8 @@ Invalid configs (unknown rule ids, bad severity values, unknown profiles)
 fail with exit code 2.
 
 Exit codes:
-  0  no errors (warnings do not fail the run)
-  1  one or more error-severity findings
+  0  no errors and within the warning budget, if set
+  1  one or more error-severity findings or --max-warnings exceeded
   2  usage, config, or file errors (bad flags, invalid config, missing paths)
 
 Rules:
@@ -240,6 +253,18 @@ if (format === 'json') {
   ({ totalErrors } = reportResults(allResults, { quiet: flags.quiet }));
 }
 
-// Exit code: a failed fix pass is an operational (file) error and wins over
-// finding counts, matching the documented exit-2 contract.
-process.exit(hadFixError ? 2 : totalErrors > 0 ? 1 : 0);
+// Count resolved warnings independently of the output format.
+let totalWarnings = 0;
+if (maxWarnings !== Infinity) {
+  for (const { results, skipped } of allResults) {
+    if (!skipped) totalWarnings += results.filter(r => r.severity === 'warning').length;
+  }
+}
+
+// A failed fix pass is a file error and wins over finding counts.
+const overBudget = totalWarnings > maxWarnings;
+if (overBudget) {
+  console.error(`Warning limit exceeded: ${totalWarnings} found, ${maxWarnings} allowed.`);
+}
+const failed = totalErrors > 0 || overBudget;
+process.exit(hadFixError ? 2 : failed ? 1 : 0);
