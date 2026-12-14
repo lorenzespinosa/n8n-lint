@@ -21,6 +21,13 @@ npm ci
 node src/cli.js examples/flawed-intake-workflow.json
 ```
 
+**Try a warning limit.** These commands check the same file after setup. The first exits `0`. The second exits `1` and prints `Warning limit exceeded: 1 found, 0 allowed.` to stderr. The findings stay the same.
+
+```bash
+node src/cli.js --max-warnings 1 test/fixtures/invalid/root-id.json
+node src/cli.js --max-warnings 0 test/fixtures/invalid/root-id.json
+```
+
 To lint your own exports without cloning:
 
 ```bash
@@ -87,8 +94,11 @@ n8n-lint --format text ./workflows/
 n8n-lint --format json ./workflows/
 n8n-lint --format html ./workflows/ > report.html
 
-# Errors only (quiet mode)
+# Hide clean files and fix hints in text output
 n8n-lint --quiet ./workflows/
+
+# Fail CI on any warning
+n8n-lint --max-warnings 0 ./workflows/
 
 # Override one rule without editing the config (repeatable)
 n8n-lint --rule BP-05=error ./workflows/
@@ -157,7 +167,7 @@ Contract:
 | `issues[].node` | string or `null` | node name when the finding is node-scoped |
 | `issues[].fix` | string or `null` | manual fix hint; `null` when there is none |
 
-Files that are not n8n workflows (like `package.json`) are skipped and do not appear. The array is the only thing printed to stdout for a plain run, so `n8n-lint --format json . | jq` works. Changes to this shape within 3.x will be additive only; exit codes still tell severity: `1` when any issue has `severity: "error"`, `0` otherwise.
+Files that are not n8n workflows (like `package.json`) are skipped and do not appear. The array is the only thing printed to stdout for a plain run, so `n8n-lint --format json . | jq` works. Changes to this shape within 3.x will be additive only. `--max-warnings` affects the [exit code](#exit-codes), not the array or issue severities.
 
 ### html
 
@@ -328,6 +338,8 @@ The step fails when the linter exits non-zero: error-severity findings fail with
 
 ### Manual step
 
+Run the CLI directly to set a warning budget. `--max-warnings 5` and `--max-warnings=5` both allow five warnings across all files after rule overrides, even with `--quiet`. The sixth warning fails the run. Omit the flag for unlimited warnings. Use a decimal integer from `0` to `9007199254740991`; a missing or invalid value exits `2`.
+
 ```yaml
 name: Lint n8n Workflows
 
@@ -341,7 +353,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npx github:lorenzespinosa/n8n-lint ./workflows/
+      - run: npx github:lorenzespinosa/n8n-lint --max-warnings 5 ./workflows/
 ```
 
 ### JSON Output for CI
@@ -356,11 +368,11 @@ Returns the documented findings array described under [Output Formats](#output-f
 
 | Code | Meaning |
 |---|---|
-| `0` | No error-severity findings. Warnings never fail the run. |
-| `1` | One or more error-severity findings. Anything escalated to `error` (by a config entry, a profile, or `--rule`) counts. |
-| `2` | Usage or configuration errors: missing path, no JSON files found, missing `--config` file, an invalid config (unknown rule id, bad severity value, unknown profile, unknown option key, invalid JSON), a missing/unknown `--format` value, or a failed auto-fix pass (unreadable or unfixable files). |
+| `0` | No errors and no more than the allowed warnings (unlimited by default). |
+| `1` | One or more error-severity findings, or more warnings than `--max-warnings` allows. |
+| `2` | Usage, configuration or file errors, including an invalid `--max-warnings` or `--format` value, a missing path, no JSON files found, a missing or invalid config, or a failed auto-fix pass. |
 
-Findings exit `1` by severity rules and config problems exit `2`, so CI can tell "the workflows have problems" apart from "the linter is misconfigured".
+An auto-fix failure exits `2` even if the warning budget is exceeded.
 
 ## Architecture
 
