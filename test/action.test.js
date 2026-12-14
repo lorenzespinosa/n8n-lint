@@ -152,13 +152,19 @@ describe('action.yml', () => {
     assert.equal(action.inputs.format.description.includes('html'), true);
   });
 
-  it('should run the linter via npx and fail on error-severity findings', () => {
+  it('should run the action\'s own checked-out copy and fail on error-severity findings', () => {
     const action = parseYaml(raw);
     assert.equal(action.runs.steps.length, 1);
     const step = action.runs.steps[0];
     assert.equal(step.shell, 'bash');
     assert.ok(step.name);
-    assert.ok(step.run.includes('github:lorenzespinosa/n8n-lint#${{ github.action_ref }}'), 'pins npx to the exact action revision');
+    // The runner already checked out the exact revision the consumer pinned,
+    // at $GITHUB_ACTION_PATH. Fetching it again by ref name can run other
+    // code (action_ref is empty for `uses: ./` and in some composite runs).
+    assert.ok(step.run.includes('npm ci --omit=dev --ignore-scripts --prefix "$GITHUB_ACTION_PATH"'), 'installs the locked deps of the pinned copy');
+    assert.ok(step.run.includes('node "$GITHUB_ACTION_PATH/src/cli.js"'), 'runs the pinned copy');
+    assert.ok(!step.run.includes('npx'), 'never fetches the linter at run time');
+    assert.ok(!step.run.includes('github.action_ref'), 'never resolves code by ref name');
     assert.ok(step.env && step.env.WORKFLOWS.includes('${{ inputs.workflows }}'), 'forwards the workflows input through env');
     assert.ok(step.env && step.env.FORMAT.includes('${{ inputs.format }}'), 'forwards the format input through env');
     assert.ok(step.run.includes('exit 2'), 'fails the step when the glob matches nothing');
