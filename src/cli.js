@@ -140,7 +140,8 @@ fail with exit code 2.
 Exit codes:
   0  no errors and within the warning budget, if set
   1  one or more error-severity findings or --max-warnings exceeded
-  2  usage, config, or file errors (bad flags, invalid config, missing paths)
+  2  usage, config, or file errors (bad flags, invalid config, missing paths),
+     or no n8n workflow among the files, so nothing was checked
 
 Rules:
   SCHEMA-01  Valid JSON syntax
@@ -266,5 +267,13 @@ const overBudget = totalWarnings > maxWarnings;
 if (overBudget) {
   console.error(`Warning limit exceeded: ${totalWarnings} found, ${maxWarnings} allowed.`);
 }
+// Skipping every file must not look like a pass: say so and fail.
+const checkedNothing = allResults.every(r => r.skipped);
+if (checkedNothing) {
+  console.error(
+    `Nothing was checked: ${files.length} JSON file${files.length !== 1 ? 's' : ''} found, none is a single n8n workflow.\n` +
+    'A file holding a list of workflows is not read. Export one file per workflow, for example: n8n export:workflow --all --separate'
+  );
+}
 const failed = totalErrors > 0 || overBudget;
-process.exit(hadFixError ? 2 : failed ? 1 : 0);
+process.exit(hadFixError || checkedNothing ? 2 : failed ? 1 : 0);
