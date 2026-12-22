@@ -167,7 +167,7 @@ Contract:
 | `issues[].node` | string or `null` | node name when the finding is node-scoped |
 | `issues[].fix` | string or `null` | manual fix hint; `null` when there is none |
 
-Files that are not n8n workflows (like `package.json`) are skipped and do not appear. The array is the only thing printed to stdout for a plain run, so `n8n-lint --format json . | jq` works. Changes to this shape within 3.x will be additive only. `--max-warnings` affects the [exit code](#exit-codes), not the array or issue severities.
+Files that are not n8n workflows (like `package.json`) are skipped and do not appear. If every file is skipped, the run prints `Nothing was checked` to stderr and exits `2`. That includes one file holding a list of workflows: export one file per workflow with `n8n export:workflow --all --separate`. The array is the only thing printed to stdout for a plain run, so `n8n-lint --format json . | jq` works. Changes to this shape within 3.x will be additive only. `--max-warnings` affects the [exit code](#exit-codes), not the array or issue severities.
 
 ### html
 
@@ -331,10 +331,10 @@ Inputs:
 
 | Input | Default | Description |
 |---|---|---|
-| `workflows` | `**/*.json` | Glob of workflow files to lint, relative to the repository root. Non-n8n JSON files are skipped automatically. |
+| `workflows` | `**/*.json` | Glob of workflow files to lint, relative to the repository root. Non-n8n JSON files are skipped automatically; the step fails if that leaves nothing to check. |
 | `format` | `text` | Output format: `text`, `json`, or `html`. |
 
-The step fails when the linter exits non-zero: error-severity findings fail with exit code `1`, and misconfiguration (bad `format` value, a glob that matches nothing, invalid config) fails with exit code `2`. Warnings never fail the run. See [`.github/workflows/lint-example.yml`](.github/workflows/lint-example.yml) for a live example that lints this repository's `examples/` on push.
+The step fails when the linter exits non-zero: error-severity findings fail with exit code `1`, and misconfiguration (bad `format` value, a glob that matches nothing or no workflow, invalid config) fails with exit code `2`. Warnings never fail the run. See [`.github/workflows/lint-example.yml`](.github/workflows/lint-example.yml) for a live example that lints this repository's `examples/` on push.
 
 ### Manual step
 
@@ -370,7 +370,7 @@ Returns the documented findings array described under [Output Formats](#output-f
 |---|---|
 | `0` | No errors and no more than the allowed warnings (unlimited by default). |
 | `1` | One or more error-severity findings, or more warnings than `--max-warnings` allows. |
-| `2` | Usage, configuration or file errors, including an invalid `--max-warnings` or `--format` value, a missing path, no JSON files found, a missing or invalid config, or a failed auto-fix pass. |
+| `2` | Usage, configuration or file errors, including an invalid `--max-warnings` or `--format` value, a missing path, no JSON files found, no n8n workflow among the files (nothing was checked), a missing or invalid config, or a failed auto-fix pass. |
 
 An auto-fix failure exits `2` even if the warning budget is exceeded.
 

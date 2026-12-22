@@ -286,9 +286,27 @@ describe('cli: --format json', () => {
   });
 
   it('should skip non-workflow JSON files', async () => {
-    const { stdout } = await runCli(['--format', 'json', fixtures('not-n8n', 'package.json')]);
+    const { stdout, exitCode } = await runCli(['--format', 'json', validFixture, fixtures('not-n8n', 'package.json')]);
     const parsed = JSON.parse(stdout);
-    assert.equal(parsed.length, 0);
+    assert.equal(parsed.length, 1);
+    assert.equal(exitCode, 0, 'skipped files do not fail a run that checked a workflow');
+  });
+
+  for (const format of ['text', 'json', 'html']) {
+    it(`should exit 2 in ${format} format when every file was skipped`, async () => {
+      const { stdout, stderr, exitCode } = await runCli(['--format', format, fixtures('not-n8n', 'package.json')]);
+      assert.equal(exitCode, 2);
+      assert.match(stderr, /Nothing was checked: 1 JSON file found/);
+      if (format === 'json') assert.deepEqual(JSON.parse(stdout), []);
+    });
+  }
+
+  it('should exit 2 for a file that holds a list of workflows', async () => {
+    const list = join(workDir, 'all-workflows.json');
+    writeFileSync(list, JSON.stringify([JSON.parse(readFileSync(validFixture, 'utf-8'))]));
+    const { stderr, exitCode } = await runCli([list]);
+    assert.equal(exitCode, 2);
+    assert.match(stderr, /Export one file per workflow/);
   });
 });
 

@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Format based on [Keep a
 - The GitHub Action runs its own checked-out copy with the locked dependencies (`npm ci --ignore-scripts`). Before this it fetched the linter again with `npx` by ref name, which ran the upstream default branch for `uses: ./` and when `github.action_ref` was empty, not the version the caller pinned.
 
 ### Fixed
+- A run that checks nothing now exits `2` with a message on stderr. Before this, a file holding a list of workflows, or a folder with no workflow in it, was skipped and the run exited `0` as if it had passed.
 - BP-05 no longer warns on HTTP Request nodes whose `onError` setting is `continueRegularOutput` or `continueErrorOutput`. Current n8n exports store the "On Error" choice there instead of the legacy `continueOnFail` flag, so those nodes were reported as unhandled. `onError: stopWorkflow` (the default) is still reported.
 
 ### Changed
