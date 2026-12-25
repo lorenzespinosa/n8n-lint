@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readFileSync } from 'node:fs';
 import { Linter } from './linter.js';
 import { discoverFiles } from './utils.js';
 import { reportResults, reportJSON, reportHTML } from './reporter.js';
@@ -20,6 +21,12 @@ const flags = {
   config: args.includes('--config') ? args[args.indexOf('--config') + 1] : null,
   printConfig: args.includes('--print-config'),
 };
+
+if (args.includes('--version')) {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  console.log(pkg.version);
+  process.exit(0);
+}
 
 // Resolve --format <text|json|html>; a missing or unknown value is a usage error
 let format = 'text';
@@ -104,6 +111,7 @@ Options:
   --config <path>      Path to .n8nlintrc.json config file
   --rule <id>=<level>  Override one rule (repeatable), e.g. --rule BP-05=error
   --print-config       Print the resolved config as JSON and exit 0
+  --version            Print the version and exit 0
   --help, -h           Show this help
 
 Output formats:
