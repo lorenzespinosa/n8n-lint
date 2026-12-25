@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format based on [Keep a
 ## [3.1.0] - 2026-12-24
 
 ### Added
-- First release on the npm registry: `npx n8n-lint` and `npm install -g n8n-lint`.
+- First release on the npm registry, as `@lorenzespinosa/n8n-lint`: `npx @lorenzespinosa/n8n-lint` and `npm install -g @lorenzespinosa/n8n-lint`. The command is still `n8n-lint`.
 - `--max-warnings <N>` fails the run with exit code `1` when there are more than `N` warnings.
 - `--version` prints the version. The bug report form already asked for it.
 

@@ -31,7 +31,7 @@ node src/cli.js --max-warnings 0 test/fixtures/invalid/root-id.json
 To lint your own exports without cloning:
 
 ```bash
-npx n8n-lint ./workflows/
+npx @lorenzespinosa/n8n-lint ./workflows/
 ```
 
 ### Sample output
@@ -63,14 +63,16 @@ Secret values are redacted in every format.
 
 ```bash
 # Global
-npm install -g n8n-lint
+npm install -g @lorenzespinosa/n8n-lint
 
 # Project-local
-npm install --save-dev n8n-lint
+npm install --save-dev @lorenzespinosa/n8n-lint
 
 # No install (npx)
-npx n8n-lint ./workflows/
+npx @lorenzespinosa/n8n-lint ./workflows/
 ```
+
+The command is `n8n-lint` either way. The npm package `n8nlint` is a different project.
 
 To try changes that are not released yet, use `npx github:lorenzespinosa/n8n-lint`.
 
@@ -353,7 +355,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npx n8n-lint@3 --max-warnings 5 ./workflows/
+      - run: npx @lorenzespinosa/n8n-lint@3 --max-warnings 5 ./workflows/
 ```
 
 ### JSON Output for CI

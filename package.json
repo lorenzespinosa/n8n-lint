@@ -1,5 +1,5 @@
 {
-  "name": "n8n-lint",
+  "name": "@lorenzespinosa/n8n-lint",
   "version": "3.1.0",
   "description": "CLI linter for n8n workflow JSON files: catches credential leaks, deprecated nodes, missing error handling, and best-practice violations",
   "type": "module",
@@ -40,5 +40,8 @@
   "homepage": "https://github.com/lorenzespinosa/n8n-lint#readme",
   "bugs": {
     "url": "https://github.com/lorenzespinosa/n8n-lint/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
