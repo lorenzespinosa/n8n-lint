@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-24
+
+### Added
+- First release on the npm registry: `npx n8n-lint` and `npm install -g n8n-lint`.
+- `--max-warnings <N>` fails the run with exit code `1` when there are more than `N` warnings.
+- `--version` prints the version. The bug report form already asked for it.
+
 ### Security
 - The GitHub Action runs its own checked-out copy with the locked dependencies (`npm ci --ignore-scripts`). Before this it fetched the linter again with `npx` by ref name, which ran the upstream default branch for `uses: ./` and when `github.action_ref` was empty, not the version the caller pinned.
 
@@ -13,7 +20,7 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 ### Changed
 - Finding messages use a semicolon where they used an em dash, for example `meta.instanceId found: "a1b2c3d4..."; strip before sharing`. Rule ids, severities, exit codes, and JSON fields are unchanged. A test now checks that messages stay plain.
-- README: a verified quick start with real sample output, why the tool exists, limitations, related tools, and support and contact. The package is installed from GitHub; it is not on the npm registry.
+- README: a verified quick start with real sample output, why the tool exists, limitations, related tools, and support and contact.
 - CI runs on Node 18, 20, 22, and 24 with current action versions, and weekly update checks now cover the actions too.
 
 ## [3.0.0] - 2026-11-08

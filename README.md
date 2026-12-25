@@ -31,7 +31,7 @@ node src/cli.js --max-warnings 0 test/fixtures/invalid/root-id.json
 To lint your own exports without cloning:
 
 ```bash
-npx github:lorenzespinosa/n8n-lint ./workflows/
+npx n8n-lint ./workflows/
 ```
 
 ### Sample output
@@ -63,16 +63,16 @@ Secret values are redacted in every format.
 
 ```bash
 # Global
-npm install -g github:lorenzespinosa/n8n-lint
+npm install -g n8n-lint
 
 # Project-local
-npm install --save-dev github:lorenzespinosa/n8n-lint
+npm install --save-dev n8n-lint
 
 # No install (npx)
-npx github:lorenzespinosa/n8n-lint ./workflows/
+npx n8n-lint ./workflows/
 ```
 
-Install from GitHub as shown. The package is not published to the npm registry.
+To try changes that are not released yet, use `npx github:lorenzespinosa/n8n-lint`.
 
 ## Usage
 
@@ -313,7 +313,7 @@ Only non-destructive fixes are applied. Other rules require manual correction.
 
 ### GitHub Action
 
-The repo ships a composite action. It invokes the linter through `npx`, so consumers need no install step:
+The repo ships a composite action. It runs the copy at the version you pin, so there is nothing else to install:
 
 ```yaml
 jobs:
@@ -353,7 +353,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npx github:lorenzespinosa/n8n-lint --max-warnings 5 ./workflows/
+      - run: npx n8n-lint@3 --max-warnings 5 ./workflows/
 ```
 
 ### JSON Output for CI
